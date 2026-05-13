@@ -1,0 +1,28 @@
+# 依赖
+node_modules/
+
+# 生成产物（每条 mp4 约 3.5MB、voice.mp3 约 880KB，不入库）
+output/
+
+# 中间临时目录（render/tts 用）
+.rec/
+.tts/
+.frames/
+
+# 日志
+server.log
+*.log
+
+# 系统
+.DS_Store
+Thumbs.db
+
+# 编辑器
+.vscode/
+.idea/
+*.swp
+
+# 环境变量
+.env
+.env.local
+.env.*.local

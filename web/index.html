@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>AI 电商短视频生成器</title>
+<link rel="stylesheet" href="/web/styles.css" />
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">V</div>
+    <div>
+      <div class="title">AI 电商短视频生成器</div>
+      <div class="subtitle">输入需求 · 设置数量 · 生成分镜预览</div>
+    </div>
+  </div>
+  <a class="topbar-link" href="https://www.douyin.com/video/7616664990335388618" target="_blank">查看爆款样本 ↗</a>
+</header>
+
+<main>
+  <!-- 左：表单 -->
+  <section class="panel form-panel">
+    <h2>生成参数</h2>
+    <form id="form">
+      <label>
+        <span>目标人群</span>
+        <input name="audience" value="亚马逊卖家" required maxlength="20" />
+      </label>
+
+      <label>
+        <span>高频痛点</span>
+        <input name="pain" value="商品图制作太贵" required maxlength="30" />
+      </label>
+
+      <label>
+        <span>适配平台</span>
+        <select name="platform">
+          <option>Amazon</option>
+          <option>Shopee</option>
+          <option>TikTokShop</option>
+          <option>Temu</option>
+          <option>独立站</option>
+          <option>通用</option>
+        </select>
+      </label>
+
+      <label>
+        <span>产品类别</span>
+        <input name="product_type" value="便携榨汁杯" required maxlength="20" />
+      </label>
+
+      <label>
+        <span>CTA 引导</span>
+        <select name="cta_action">
+          <option>评论</option>
+          <option>收藏</option>
+          <option>私信</option>
+          <option>点赞</option>
+          <option>关注</option>
+          <option>主页</option>
+        </select>
+      </label>
+
+      <fieldset class="seg">
+        <legend>生成数量</legend>
+        <label class="seg-opt"><input type="radio" name="count" value="1" /><span>1 条</span></label>
+        <label class="seg-opt"><input type="radio" name="count" value="3" checked /><span>3 条</span></label>
+        <label class="seg-opt"><input type="radio" name="count" value="5" /><span>5 条</span></label>
+      </fieldset>
+
+      <fieldset class="seg">
+        <legend>配音音色</legend>
+        <label class="seg-opt"><input type="radio" name="voice_name" value="zh-CN-XiaoxiaoNeural" checked /><span>女声</span></label>
+        <label class="seg-opt"><input type="radio" name="voice_name" value="zh-CN-YunxiNeural" /><span>男声</span></label>
+        <label class="seg-opt"><input type="radio" name="voice_name" value="" /><span>静音</span></label>
+      </fieldset>
+
+      <button type="submit" id="submit-btn">▶ 开始生成预览</button>
+      <div class="hint">MP4 仅作分镜预览；真人口播和真实录屏需人工拍摄/录制。</div>
+    </form>
+  </section>
+
+  <!-- 右：任务进度 & 结果 -->
+  <section class="panel result-panel">
+    <h2>任务进度</h2>
+    <div id="jobs" class="jobs">
+      <div class="empty">提交参数后这里会出现任务列表</div>
+    </div>
+
+    <h2 style="margin-top:32px">历史</h2>
+    <div id="history" class="history"></div>
+  </section>
+</main>
+
+<script src="/web/app.js" type="module"></script>
+</body>
+</html>

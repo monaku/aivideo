@@ -1,0 +1,153 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ecom-video-factory/schemas/job.schema.json",
+  "title": "短视频生成任务",
+  "description": "批量生成流程中单条视频任务的结构定义。",
+  "type": "object",
+  "required": ["job_id", "title", "audience", "duration_sec", "hook", "shots", "cta"],
+  "additionalProperties": false,
+  "properties": {
+    "job_id": {
+      "type": "string",
+      "pattern": "^[^\\\\/\\s]{3,80}$",
+      "description": "任务唯一 ID，允许中文/英文/数字/短横线，但不能含空白或路径分隔符"
+    },
+    "title": { "type": "string", "minLength": 6, "maxLength": 60 },
+    "audience": { "type": "string", "minLength": 2, "maxLength": 30 },
+    "platform": {
+      "type": "string",
+      "enum": ["Amazon", "Shopee", "TikTokShop", "Temu", "独立站", "通用"]
+    },
+    "product_type": { "type": "string", "maxLength": 40 },
+    "duration_sec": { "type": "integer", "minimum": 25, "maximum": 90 },
+    "hook": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 60,
+      "description": "整条视频的核心钩子，将出现在前 3 秒字幕中"
+    },
+    "preview_only": {
+      "type": "boolean",
+      "description": "true 表示本地 HTML/MP4 只作分镜预览，不可当作真人口播或真实录屏成片发布"
+    },
+    "theme": {
+      "type": "object",
+      "description": "storyboard.html 预览渲染用主题，不交给图生视频模型",
+      "additionalProperties": true
+    },
+    "shots": {
+      "type": "array",
+      "minItems": 5,
+      "maxItems": 12,
+      "items": { "$ref": "#/$defs/shot" }
+    },
+    "cta": {
+      "type": "object",
+      "required": ["action", "subtitle"],
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": ["评论", "收藏", "私信", "点赞", "关注", "主页"]
+        },
+        "subtitle": { "type": "string", "minLength": 4, "maxLength": 30 }
+      },
+      "additionalProperties": false
+    },
+    "score": {
+      "type": "object",
+      "description": "由 tools/score.mjs 写入，不是输入字段",
+      "properties": {
+        "total": { "type": "number", "minimum": 0, "maximum": 100 },
+        "deductions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "rule": { "type": "string" },
+              "delta": { "type": "number" },
+              "detail": { "type": "string" }
+            },
+            "required": ["rule", "delta"]
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "shot": {
+      "type": "object",
+      "required": [
+        "index",
+        "start_sec",
+        "end_sec",
+        "type",
+        "ai_generated",
+        "subtitle",
+        "image_prompt",
+        "video_prompt",
+        "negative_prompt"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "index": { "type": "integer", "minimum": 0 },
+        "start_sec": { "type": "number", "minimum": 0 },
+        "end_sec": { "type": "number", "minimum": 0 },
+        "type": {
+          "type": "string",
+          "enum": [
+            "talking_head",
+            "screen_record",
+            "product_broll",
+            "result_card",
+            "transition",
+            "cta_card"
+          ]
+        },
+        "purpose": {
+          "type": "string",
+          "enum": ["hook", "pain", "proof", "result", "extend", "cta"]
+        },
+        "ai_generated": {
+          "type": "boolean",
+          "description": "是否由图生视频/图像模型生成"
+        },
+        "subtitle": { "type": "string", "minLength": 0, "maxLength": 16 },
+        "voice": {
+          "type": "string",
+          "maxLength": 180,
+          "description": "人工口播/TTS 预览文案；真实发布时 talking_head 必须由真人录制"
+        },
+        "source_required": {
+          "type": "string",
+          "enum": ["human_shoot", "screen_recording", "ai_broll", "ai_card"],
+          "description": "进入真实剪辑前需要的素材来源"
+        },
+        "image_prompt": { "type": "string", "minLength": 10 },
+        "video_prompt": { "type": "string", "minLength": 10 },
+        "negative_prompt": {
+          "type": "string",
+          "minLength": 5,
+          "description": "默认包含 low quality, watermark, distorted text, extra fingers, fake UI"
+        },
+        "notes": { "type": "string" }
+      },
+      "allOf": [
+        {
+          "description": "talking_head 与 screen_record 不允许 AI 生成",
+          "if": {
+            "properties": {
+              "type": {
+                "enum": ["talking_head", "screen_record"]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "ai_generated": { "const": false }
+            }
+          }
+        }
+      ]
+    }
+  }
+}
