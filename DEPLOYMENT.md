@@ -306,6 +306,55 @@ find /opt/video/output/runs -maxdepth 1 -type d -name 'run-*' -mtime +30 -exec r
 
 ---
 
+## 5.5 前端环境自检（重要）
+
+server 启动时会自动探测下列依赖：
+
+| 依赖 | 是否必需 | 缺失后果 |
+|---|---|---|
+| `ffmpeg` / `ffprobe` | **必需** | 完全不能生成 mp4 |
+| `playwright` npm 包 | **必需** | `import 'playwright'` 抛 MODULE_NOT_FOUND |
+| `playwright chromium` 浏览器二进制 | **必需** | `chromium.launch()` 报 Executable doesn't exist |
+| `python3 -m edge_tts` | 可选 | 只能选「静音」预览，其余配音选项会失败 |
+
+探测结果通过 `GET /api/env` 暴露：
+
+```bash
+curl -s http://localhost:8787/api/env | python3 -m json.tool
+```
+
+返回结构：
+
+```json
+{
+  "ok": false,
+  "level": "error",            // ok | warn | error
+  "checks": {
+    "ffmpeg":     { "ok": true,  "version": "ffmpeg version 7.0" },
+    "ffprobe":    { "ok": true,  "version": "ffprobe version 7.0" },
+    "playwright": { "ok": true,  "version": "1.60.0" },
+    "chromium":   { "ok": false, "error": "chromium 二进制不存在：..." },
+    "edge_tts":   { "ok": true,  "version": "ok" }
+  },
+  "missing_required": ["chromium"],
+  "missing_optional": [],
+  "fixes": [
+    { "tool": "chromium", "cmd": "npx playwright install chromium", "note": "约 ~150MB 下载" }
+  ],
+  "checked_at": "2026-05-13T..."
+}
+```
+
+前端首页顶部 banner 行为：
+
+- **`level: ok`** → banner 隐藏，正常生成
+- **`level: warn`**（只缺 `edge_tts`） → 黄色 banner 提示「将自动降级为静音预览」，生成按钮可点
+- **`level: error`**（缺 ffmpeg/ffprobe/playwright/chromium 任一） → 红色 banner，**生成按钮禁用**，列出每项缺失的修复命令并提供「复制全部命令」按钮
+
+修好依赖后**刷新页面**即可重新探测。如果想强制刷新缓存的探测结果（例如装完 ffmpeg 不想重启 server），直接重启 server 最稳，或通过 `curl http://localhost:8787/api/env` 触发首次探测前重启。当前 server 在内存中缓存结果，无被动刷新机制。
+
+---
+
 ## 6. 故障排查
 
 ### 服务起不来

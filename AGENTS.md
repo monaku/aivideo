@@ -1,6 +1,6 @@
 # 项目：抖音爆款视频拆解 → 图生视频批量生成
 
-本文件是项目级 AI 协作约定。任何 AI 助手（Codex、Codex 等）在本目录工作时必须遵守。
+本文件是项目级 AI 协作约定。任何 AI 助手（Codex、Claude Code 等）在本目录工作时必须遵守。本文件内容与 `CLAUDE.md` 保持同步，任一文件变更须同步另一份。
 
 ## 1. 项目目标
 
@@ -15,7 +15,9 @@
 - `project-overview-and-analysis-process.md`：项目说明与分析过程
 - `schemas/job.schema.json`：任务 JSON 结构约束
 - `tools/`：本地生成、校验、评分、预览渲染脚本
-- `web/`：本地分镜预览界面
+- `web/`：本地分镜预览界面（首页顶部带环境自检 banner）
+- `server.mjs`：本地 HTTP 服务（端口 8787），提供 `/api/generate`、`/api/runs`、`/api/env`
+- `DEPLOYMENT.md`：环境依赖与部署文档，所有"装不上/跑不起来"问题先查它
 - `AGENTS.md`：本文件，AI 协作约定
 
 ## 3. 内容创作硬约束
@@ -51,6 +53,19 @@
 - 每个 shot 必须有 `negative_prompt` 字段，默认包含：`"low quality, watermark, distorted text, extra fingers, fake UI"`
 - 评分先做规则评分（钩子命中、字幕字数、镜头数、CTA 存在）；LLM 评分留作后续
 - CLI 必须支持：`--dry-run`、`--limit N`、`--resume <run-id>`
+
+### 5.1 环境依赖（必读）
+
+`server.mjs` 启动时会探测下列依赖并通过 `GET /api/env` 暴露结果，前端首页顶部 banner 实时提醒用户。任何"生成失败"问题第一步先看 `/api/env`，再翻 `DEPLOYMENT.md`：
+
+| 依赖 | 必需？ | 缺失后果 | 安装 |
+|---|---|---|---|
+| `ffmpeg` / `ffprobe` | 必需 | 完全不能渲染 mp4 | `brew install ffmpeg` |
+| `playwright` npm 包 | 必需 | server 启动即崩 | `npm install` |
+| playwright chromium 二进制 | 必需 | `chromium.launch()` 失败 | `npx playwright install chromium` |
+| `python3 -m edge_tts` | 可选 | 只能选「静音」预览 | `pip3 install --user edge-tts` |
+
+改动 server.mjs 的 `refreshEnvReport()` 或新增依赖时，**必须同步更新 DEPLOYMENT.md 第 5.5 节** 和前端 banner 的修复命令文案，三者不允许漂移。
 
 ## 6. AI 协作行为规则（继承全局，本项目补充）
 

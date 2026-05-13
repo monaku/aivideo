@@ -33,6 +33,42 @@ body { display: flex; flex-direction: column; min-height: 100vh; }
 .topbar-link { color: var(--accent2); text-decoration: none; font-size: 13px; }
 .topbar-link:hover { color: var(--accent); }
 
+/* 环境自检 banner：红色 = 缺关键依赖（禁用生成），黄色 = 仅缺 edge-tts（可静音预览） */
+.env-banner {
+  margin: 16px 32px 0;
+  padding: 14px 18px;
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 1.6;
+  border: 1px solid;
+}
+.env-banner.error { background: rgba(255,90,54,.10); border-color: rgba(255,90,54,.45); color: #ffd0c4; }
+.env-banner.warn  { background: rgba(255,210,63,.10); border-color: rgba(255,210,63,.45); color: #fff3bd; }
+.env-banner .env-title { font-weight: 700; font-size: 14px; margin-bottom: 6px; }
+.env-banner .env-title.error { color: var(--err); }
+.env-banner .env-title.warn  { color: var(--accent2); }
+.env-banner ul { margin: 6px 0 0; padding-left: 20px; }
+.env-banner code {
+  display: inline-block;
+  padding: 1px 6px;
+  background: rgba(255,255,255,.08);
+  border-radius: 4px;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 12px;
+  user-select: all;
+}
+.env-banner .env-copy {
+  margin-top: 10px;
+  padding: 6px 12px;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font-size: 12px;
+}
+.env-banner .env-copy:hover { background: rgba(255,255,255,.06); }
+
 main {
   display: grid;
   grid-template-columns: minmax(360px, 420px) 1fr;

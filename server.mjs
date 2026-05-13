@@ -7,9 +7,12 @@
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { createRequire } from "node:module";
 import { generateJobs } from "./tools/generate-jobs.mjs";
+
+const require = createRequire(import.meta.url);
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = __dirname;
@@ -63,6 +66,9 @@ http.createServer(async (req, res) => {
     if (pDecoded === "/api/runs" && req.method === "GET") {
       return handleListRuns(res);
     }
+    if (pDecoded === "/api/env" && req.method === "GET") {
+      return send(res, 200, getEnvReport());
+    }
 
     return send(res, 404, { error: "not found", path: pDecoded });
   } catch (err) {
@@ -73,7 +79,103 @@ http.createServer(async (req, res) => {
 	  console.log(`\n  AI 电商短视频分镜预览器`);
   console.log(`  浏览器打开 → http://localhost:${PORT}/`);
   console.log(`  Ctrl+C 停止\n`);
+  // 启动时跑一次依赖自检，把结果缓存供 /api/env 返回（不阻塞 HTTP listen）
+  refreshEnvReport();
 });
+
+// ---------- 环境自检 ----------
+// 启动时一次性探测：ffmpeg / ffprobe / playwright (npm 包) / playwright chromium (浏览器二进制) / edge_tts
+// 缺关键依赖（ffmpeg/ffprobe/playwright/chromium）→ banner 红色 + 禁用生成按钮
+// 只缺 edge_tts → banner 黄色，允许走「静音」预览
+let ENV_REPORT = null;
+
+function getEnvReport() {
+  if (!ENV_REPORT) refreshEnvReport();
+  return ENV_REPORT;
+}
+
+function refreshEnvReport() {
+  const checks = {
+    ffmpeg: probeBin("ffmpeg", ["-version"]),
+    ffprobe: probeBin("ffprobe", ["-version"]),
+    playwright: probePlaywright(),
+    chromium: probeChromium(),
+    edge_tts: probeEdgeTts(),
+  };
+  const required = ["ffmpeg", "ffprobe", "playwright", "chromium"];
+  const missingRequired = required.filter((k) => !checks[k].ok);
+  const missingOptional = checks.edge_tts.ok ? [] : ["edge_tts"];
+  ENV_REPORT = {
+    ok: missingRequired.length === 0,
+    level: missingRequired.length ? "error" : missingOptional.length ? "warn" : "ok",
+    checks,
+    missing_required: missingRequired,
+    missing_optional: missingOptional,
+    fixes: buildFixes(missingRequired, missingOptional),
+    checked_at: new Date().toISOString(),
+  };
+}
+
+function probeBin(cmd, args) {
+  try {
+    const r = spawnSync(cmd, args, { encoding: "utf8", timeout: 3000 });
+    if (r.error) return { ok: false, error: r.error.code || String(r.error) };
+    if (r.status !== 0) return { ok: false, error: `exit ${r.status}` };
+    const v = (r.stdout || "").split("\n")[0].trim();
+    return { ok: true, version: v };
+  } catch (e) {
+    return { ok: false, error: String(e) };
+  }
+}
+
+function probePlaywright() {
+  try {
+    const pkg = require("playwright/package.json");
+    return { ok: true, version: pkg.version };
+  } catch (e) {
+    return { ok: false, error: "playwright npm 包未安装：请在项目根目录跑 npm install" };
+  }
+}
+
+// 即便 playwright npm 包装上了，chromium 二进制也可能缺；让 playwright 自己定位 executablePath。
+function probeChromium() {
+  try {
+    const { chromium } = require("playwright");
+    const exe = chromium.executablePath();
+    if (exe && fs.existsSync(exe)) return { ok: true, path: exe };
+    return { ok: false, error: `chromium 二进制不存在：${exe || "未定位到"}` };
+  } catch (e) {
+    return { ok: false, error: String(e?.message || e) };
+  }
+}
+
+function probeEdgeTts() {
+  try {
+    const r = spawnSync("python3", ["-c", "import edge_tts; print(edge_tts.__version__ if hasattr(edge_tts,'__version__') else 'ok')"], { encoding: "utf8", timeout: 3000 });
+    if (r.status !== 0) return { ok: false, error: (r.stderr || "").trim().split("\n").pop() || `exit ${r.status}` };
+    return { ok: true, version: (r.stdout || "").trim() };
+  } catch (e) {
+    return { ok: false, error: String(e) };
+  }
+}
+
+function buildFixes(missingRequired, missingOptional) {
+  const m = new Set([...missingRequired, ...missingOptional]);
+  const fixes = [];
+  if (m.has("ffmpeg") || m.has("ffprobe")) {
+    fixes.push({ tool: "ffmpeg", cmd: "brew install ffmpeg", note: "macOS；Linux 用 sudo apt install -y ffmpeg" });
+  }
+  if (m.has("playwright")) {
+    fixes.push({ tool: "playwright", cmd: "npm install", note: "在项目根目录跑" });
+  }
+  if (m.has("chromium")) {
+    fixes.push({ tool: "chromium", cmd: "npx playwright install chromium", note: "约 ~150MB 下载" });
+  }
+  if (m.has("edge_tts")) {
+    fixes.push({ tool: "edge_tts", cmd: "pip3 install --user edge-tts", note: "可选；不装就只能生成静音预览" });
+  }
+  return fixes;
+}
 
 // ---------- handlers ----------
 function handleGenerate(res, body) {
