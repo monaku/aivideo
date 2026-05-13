@@ -61,7 +61,7 @@ MVP 的核心不是“自动出一条可直接发布的视频”，而是建立�
 Claude Code 的完整操作记录来自：
 
 ```text
-~/.claude/projects/-Users-yalv-Documents-code-project-video/87267ed1-0155-47fd-8478-9b4608f0d6ba.jsonl
+~/.claude/projects/<project-dir-slug>/<session-uuid>.jsonl
 ```
 
 这次开发不是只写文档，而是从 Spec 走到了可运行原型：

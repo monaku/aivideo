@@ -171,7 +171,7 @@ ecom-video-factory/
 操作记录来源：
 
 ```text
-~/.claude/projects/-Users-yalv-Documents-code-project-video/87267ed1-0155-47fd-8478-9b4608f0d6ba.jsonl
+~/.claude/projects/<project-dir-slug>/<session-uuid>.jsonl
 ```
 
 这次 Claude Code 的实际推进路径可以作为后续落地参考：
